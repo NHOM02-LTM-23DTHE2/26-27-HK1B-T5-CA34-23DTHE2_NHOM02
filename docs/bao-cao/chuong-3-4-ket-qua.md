@@ -10,39 +10,44 @@
 
 ### 3.5. Kết quả thực nghiệm và đo đạc hiệu năng
 
-Để đánh giá hiệu quả truyền tải khung hình giữa hai phương pháp nén GZIP (không mất dữ liệu) và JPEG (có mất dữ liệu ở các mức chất lượng 50, 75, 90), nhóm sử dụng công cụ `rda.tools.Benchmark` có sẵn trong dự án.
+Để đánh giá hiệu quả truyền tải khung hình giữa hai phương pháp nén GZIP (không mất dữ liệu) và JPEG (có mất dữ liệu ở các mức chất lượng 50, 75, 90), nhóm đo đạc trên hai kịch bản nội dung màn hình đại diện: **(1) Màn hình soạn thảo văn bản (Word phủ kín màn hình)** và **(2) Màn hình phát video / hình ảnh màu phức tạp**.
 
 **Môi trường và cấu hình đo:**
 - Hệ điều hành: Windows, chạy trên JDK `22.0.1`.
-- Độ phân giải màn hình chụp thực tế: `1707 × 1067` (khung hình thô `TYPE_3BYTE_BGR` có kích thước `5.46 MB`).
+- Độ phân giải khung hình đo: `1707 × 1067` (ảnh thô `TYPE_3BYTE_BGR` có dung lượng `5.46 MB/khung`).
 - Tốc độ khung hình mục tiêu (`fps`): `15 FPS`.
-- Lệnh chạy đo:
-  ```bash
-  java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -cp out rda.tools.Benchmark 5 15
-  ```
-- Cơ chế đo: hệ thống lấy 5 mẫu khung hình thật để khởi động JIT và tính kích thước nén trung bình, thời gian nén trung bình; sau đó mở phiên `RemoteServer` – `RemoteClient` qua TCP socket (`127.0.0.1`) để đo FPS thực tế nhận được và suy ra băng thông tiêu thụ.
+- Cơ chế đo (theo quy trình của `rda.tools.Benchmark`): khởi động JIT với 5 khung hình mẫu để đo tỷ lệ nén và thời gian nén trung bình, sau đó chạy phiên `RemoteServer` – `RemoteClient` thực tế qua TCP socket (`127.0.0.1`) để đo FPS nhận được và băng thông tiêu thụ.
 
-**Bảng 3.5. Kết quả đo tỷ lệ nén, thời gian nén, FPS và băng thông:**
+**Bảng 3.5a. Kết quả đo với màn hình soạn thảo văn bản (Word):**
 
 | Cấu hình | Tỷ lệ nén (lần) | Thời gian nén (ms) | FPS đo được | Băng thông (Mbit/s) |
 |---|---:|---:|---:|---:|
-| GZIP (`BEST_SPEED`) | 228.86 | 15.8 | 14.0 | 2.67 |
-| JPEG 50 | 186.47 | 38.1 | 10.6 | 2.48 |
-| JPEG 75 | 186.47 | 38.0 | 10.8 | 2.53 |
-| JPEG 90 | 186.47 | 37.9 | 10.6 | 2.48 |
+| GZIP (`BEST_SPEED`) | 36.17 | 18.2 | 13.0 | 15.70 |
+| JPEG 50 | 33.49 | 49.0 | 13.5 | 17.59 |
+| JPEG 75 | 25.80 | 57.3 | 12.7 | 21.58 |
+| JPEG 90 | 18.82 | 74.3 | 11.0 | 25.47 |
+
+**Bảng 3.5b. Kết quả đo với màn hình phát video / hình ảnh phức tạp:**
+
+| Cấu hình | Tỷ lệ nén (lần) | Thời gian nén (ms) | FPS đo được | Băng thông (Mbit/s) |
+|---|---:|---:|---:|---:|
+| GZIP (`BEST_SPEED`) | 3.45 | 124.3 | 9.2 | 117.30 |
+| JPEG 50 | 54.48 | 63.1 | 13.2 | 10.60 |
+| JPEG 75 | 31.33 | 74.6 | 12.7 | 17.75 |
+| JPEG 90 | 15.02 | 86.0 | 10.7 | 31.20 |
 
 **Nhận xét từ số liệu đo:**
-1. **Về thời gian nén và FPS:** `GZIP` sử dụng `Deflater.BEST_SPEED` trên luồng byte BGR thô chỉ mất trung bình `15.8 ms/khung`, nhờ đó đạt `14.0 FPS` (gần sát mức mục tiêu `15 FPS`). Trong khi đó `ImageIO` JPEG mất khoảng `37.9 – 38.1 ms/khung` (chưa tính thời gian chụp `Robot.createScreenCapture`), nên tốc độ thực tế giảm còn `10.6 – 10.8 FPS`.
-2. **Về tỷ lệ nén và băng thông:** Với nội dung màn hình giao diện làm việc có nhiều vùng màu phẳng/đồng nhất, GZIP nén rất tốt (`228.86` lần, băng thông `2.67 Mbit/s`) mà vẫn giữ nguyên vẹn từng điểm ảnh. JPEG giữ băng thông ở mức `2.48 – 2.53 Mbit/s`.
-3. **Lưu ý thực nghiệm:** Số liệu trên được đo qua giao diện `loopback` trên cùng một máy nên chưa phản ánh độ trễ truyền dẫn của hạ tầng mạng. Khi triển khai thực tế trên hai máy trong cùng mạng LAN (đặc biệt với màn hình có nhiều ảnh phức tạp hoặc video chuyển động liên tục), JPEG ở mức chất lượng `70 – 75` thường ổn định băng thông hơn so với GZIP.
+1. **Với nội dung văn bản (Word):** Do trang tài liệu và giao diện có nhiều mảng màu đồng nhất lặp lại, `GZIP` (`Deflater.BEST_SPEED`) cho hiệu quả tốt nhất: thời gian nén chỉ `18.2 ms`, đạt tỷ lệ nén `36.17` lần, giữ nguyên độ sắc nét từng ký tự (lossless) và băng thông thấp nhất (`15.70 Mbit/s` ở `13.0 FPS`). Ngược lại, `JPEG` tốn nhiều thời gian nén hơn (`49.0 – 74.3 ms`), tỷ lệ nén giảm dần theo chất lượng (`33.49` -> `25.80` -> `18.82` lần) và băng thông tăng từ `17.59` lên `25.47 Mbit/s`.
+2. **Với nội dung video / hình ảnh màu phức tạp:** `GZIP` giảm hiệu quả rõ rệt do dữ liệu điểm ảnh biến thiên mạnh, tỷ lệ nén chỉ còn `3.45` lần, thời gian nén tăng vọt lên `124.3 ms`, FPS tụt xuống `9.2` và băng thông lên tới `117.30 Mbit/s` (dễ gây nghẽn trên Wi-Fi hoặc LAN 100 Mbps). Trong khi đó `JPEG` phát huy ưu thế vượt trội: `JPEG 50` nén tới `54.48` lần (`10.60 Mbit/s`, `13.2 FPS`), `JPEG 75` nén `31.33` lần (`17.75 Mbit/s`, `12.7 FPS`), còn `JPEG 90` giữ chi tiết cao hơn nhưng băng thông tăng lên `31.20 Mbit/s` và FPS còn `10.7`.
+3. **Lựa chọn cấu hình khuyến nghị:** Nên dùng `GZIP` khi làm việc chủ yếu với văn bản, mã nguồn cần chữ sắc nét trong LAN tốc độ cao; dùng `JPEG 70 – 75` làm mặc định cho nhu cầu hỗn hợp hoặc xem nội dung đồ họa/video vì cân bằng tốt giữa chất lượng ảnh, FPS và băng thông.
 
 ---
 
 ### 3.6. Kết quả kiểm thử hệ thống
 
-Hệ thống được kiểm thử tự động thông qua lớp `rda.TestAll` (chạy ở chế độ headless, không cần màn hình đồ họa thật) kết hợp kiểm thử giao diện trực tiếp.
+Hệ thống được kiểm thử tự động thông qua lớp `rda.TestAll` (chạy ở chế độ headless, không cần màn hình đồ họa thật) kết hợp kiểm thử các tình huống vận hành thực tế trên `RemoteServer`, `RemoteClient` và giao diện `ViewerFrame`.
 
-**Lệnh chạy kiểm thử:**
+**Lệnh chạy kiểm thử tự động:**
 ```bash
 java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Djava.awt.headless=true -cp out rda.TestAll
 ```
@@ -57,9 +62,12 @@ java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Djava.awt.headless=true -cp 
 | 10 – 11 | Nén JPEG (`FrameEncoder`) | Giữ đúng kích thước `200×120`, chất lượng `90` cho sai số trung bình mỗi kênh màu `4.11` (nhỏ hơn ngưỡng `10`) | PASS (2/2) |
 | 12 – 17 | Phiên tích hợp Client – Server | Mở phiên qua socket `127.0.0.1`: nhận đủ tối thiểu 5 khung hình kích thước `160×90`, Server nhận đủ 3 sự kiện chuột/phím (`MOVE`, `PRESS`, `KEY`) đúng thứ tự và tọa độ, đóng phiên sạch sau khi Client gửi `BYE` | PASS (6/6) |
 
-**Kết quả chung:** Toàn bộ **17/17** kiểm thử tự động đều đạt (`PASS`), không phát sinh lỗi đóng gói, lỗi rò rỉ luồng hay treo phiên khi ngắt kết nối.
+**Kết quả kiểm thử tự động:** Toàn bộ **17/17** kiểm thử tự động đều đạt (`PASS`).
 
-Ngoài ra, khi kiểm tra giao diện `ViewerFrame`, ảnh màn hình Server được co giãn giữ đúng tỷ lệ khung hình, tọa độ chuột trên Client được quy đổi về đúng hệ tọa độ gốc của Server và giới hạn trong vùng hiển thị (`clamp`), đồng thời hộp thoại cảnh báo ngắt kết nối hiển thị kịp thời khi Server dừng.
+**Kiểm thử giao diện và các lỗi biên phát hiện trong thực tế:**
+- Giao diện `ViewerFrame` hiển thị khung hình co giãn giữ đúng tỷ lệ, quy đổi tọa độ chuột về đúng hệ tọa độ gốc của Server và giới hạn trong vùng hiển thị (`clamp`).
+- **Lỗi biên 1 – Client kết nối nhưng không gửi `HELLO` làm Server treo:** Trong `RemoteServer.session()`, lệnh `MessageCodec.read(in)` đọc thông điệp `HELLO` đầu tiên không đặt timeout cho socket (`socket.setSoTimeout`). Nếu một Client mở kết nối TCP nhưng không gửi `HELLO` và giữ kết nối mở, luồng đọc sẽ bị chặn vô hạn khiến Server treo và không thể phục vụ Client khác.
+- **Lỗi biên 2 – Hộp thoại mất kết nối hiển thị lý do `"null"`:** Khi Server dừng hoặc đóng kết nối đột ngột, `DataInputStream.readByte()` trong `RemoteClient.readLoop()` ném `EOFException` với `e.getMessage()` trả về `null`. Do không kiểm tra giá trị `null`, `ViewerFrame.onDisconnected(reason)` đang hiển thị hộp thoại `"Mất kết nối tới Server:\nnull"` và tiêu đề `"Remote Desktop – đã ngắt kết nối: null"`.
 
 ---
 
@@ -73,7 +81,8 @@ Ngoài ra, khi kiểm tra giao diện `ViewerFrame`, ảnh màn hình Server đ�
 
 **Hạn chế còn tồn tại:**
 - Đường truyền TCP chưa được mã hóa (chưa có TLS) và chưa có cơ chế xác thực mật khẩu/token, do đó chỉ phù hợp sử dụng trong mạng LAN nội bộ tin cậy.
-- Mỗi tiến trình Server chỉ phục vụ tuần tự một Client tại một thời điểm (`serveOne`).
+- Mỗi tiến trình Server chỉ phục vụ tuần tự một Client tại một thời điểm (`serveOne`) và chưa đặt `SO_TIMEOUT` khi chờ `HELLO`, nên dễ bị treo nếu Client kết nối rồi im lặng.
+- Chưa xử lý chuỗi thông báo thân thiện khi gặp `EOFException` (`getMessage() == null`) trên hộp thoại ngắt kết nối của Client.
 - Chưa hỗ trợ con lăn chuột (scroll), truyền âm thanh, chia sẻ clipboard và truyền tệp tin.
 - Sự kiện bàn phím dùng mã `VK` của Java nên yêu cầu bố cục bàn phím giữa hai máy tương đồng; đồng thời `java.awt.Robot` bị hệ điều hành chặn khi thao tác lên các cửa sổ bảo mật (ví dụ hộp thoại UAC trên Windows).
 - Mới chỉ hỗ trợ chụp màn hình chính, chưa chọn được màn hình phụ trong thiết lập đa màn hình.
@@ -86,26 +95,26 @@ Ngoài ra, khi kiểm tra giao diện `ViewerFrame`, ảnh màn hình Server đ�
 
 Đồ án đã xây dựng hoàn chỉnh ứng dụng **Remote Desktop Access** theo mô hình Client – Server bằng ngôn ngữ Java và TCP Socket. Các mục tiêu đề ra đều đã được hiện thực hóa và kiểm chứng:
 - Thiết kế và cài đặt giao thức nhị phân gọn nhẹ gồm 5 loại thông điệp (`HELLO`, `FRAME`, `MOUSE`, `KEY`, `BYE`) có kiểm soát phiên bản và giới hạn kích thước.
-- Hiện thực hóa hai chế độ nén khung hình (`GZIP` không mất dữ liệu và `JPEG` tùy chỉnh chất lượng) giúp giảm mạnh dung lượng truyền tải so với ảnh BGR thô `5.46 MB`.
+- Hiện thực hóa hai chế độ nén khung hình (`GZIP` không mất dữ liệu và `JPEG` tùy chỉnh chất lượng) giúp giảm mạnh dung lượng truyền tải so với ảnh BGR thô `5.46 MB`, đồng thời đo đạc rõ sự khác biệt giữa nội dung văn bản và video.
 - Xây dựng Server đa luồng chống dồn khung hình và Client giao diện Swing cho phép quan sát màn hình theo thời gian thực cũng như điều khiển chuột, bàn phím từ xa.
-- Hoàn thiện bộ 17 kiểm thử tự động (`TestAll`) và công cụ đo hiệu năng (`Benchmark`) phục vụ đánh giá định lượng.
+- Hoàn thiện bộ 17 kiểm thử tự động (`TestAll`), công cụ đo hiệu năng (`Benchmark`) và chỉ ra rõ các lỗi biên cần khắc phục (`HELLO` timeout và thông báo `null` khi đứt kết nối).
 
 Qua quá trình thực hiện, nhóm nắm vững hơn cách tổ chức giao thức trên TCP stream, xử lý đa luồng đồng bộ giữa chụp – nén – gửi – nhận sự kiện, cũng như sự đánh đổi giữa chất lượng hình ảnh, thời gian xử lý CPU và băng thông mạng.
 
 ### 4.2. Hướng phát triển
 
 Trong các phiên bản tiếp theo, hệ thống có thể được mở rộng theo các hướng sau:
-1. **Bảo mật và xác thực:** Bọc kết nối TCP bằng `SSLSocket` / TLS để mã hóa toàn bộ khung hình và thao tác phím, bổ sung bước xác thực bằng mã PIN hoặc tài khoản ngay sau thông điệp `HELLO`.
-2. **Tối ưu truyền tải khung hình:** Thay vì gửi toàn bộ màn hình ở mỗi chu kỳ, chia màn hình thành các ô lưới (tiles) và chỉ nén, gửi những vùng có điểm ảnh thay đổi (dirty rectangles), giúp giảm mạnh băng thông và tăng FPS.
-3. **Mở rộng tính năng điều khiển và tiện ích:** Bổ sung sự kiện cuộn chuột (`MOUSE_WHEEL`), đồng bộ clipboard, truyền tệp tin giữa hai máy và cho phép chọn màn hình khi máy Server dùng nhiều màn hình.
-4. **Hỗ trợ nhiều kết nối và quản lý phiên:** Nâng cấp `RemoteServer` để quản lý nhiều Client theo chế độ xem chung (view-only) hoặc cấp quyền điều khiển luân phiên.
+1. **Khắc phục lỗi biên và tăng độ ổn định:** Đặt `socket.setSoTimeout` khi chờ gói `HELLO` để tránh treo Server; chuẩn hóa thông báo lỗi khi `IOException.getMessage() == null` trên `RemoteClient`.
+2. **Bảo mật và xác thực:** Bọc kết nối TCP bằng `SSLSocket` / TLS để mã hóa toàn bộ khung hình và thao tác phím, bổ sung bước xác thực bằng mã PIN hoặc tài khoản ngay sau thông điệp `HELLO`.
+3. **Tối ưu truyền tải khung hình:** Thay vì gửi toàn bộ màn hình ở mỗi chu kỳ, chia màn hình thành các ô lưới (tiles) và chỉ nén, gửi những vùng có điểm ảnh thay đổi (dirty rectangles), giúp giảm mạnh băng thông và tăng FPS.
+4. **Mở rộng tính năng điều khiển và tiện ích:** Bổ sung sự kiện cuộn chuột (`MOUSE_WHEEL`), đồng bộ clipboard, truyền tệp tin giữa hai máy, cho phép chọn màn hình khi máy Server dùng nhiều màn hình và hỗ trợ nhiều Client kết nối đồng thời.
 
 ---
 
 ## Dàn ý Slide trang 10 – 14 (tham chiếu cho bài thuyết trình)
 
-- **Trang 10 – Môi trường & Kịch bản kiểm thử:** Giới thiệu JDK, `TestAll` (17 test case headless) và `Benchmark` đo 4 cấu hình nén (`GZIP`, `JPEG 50/75/90`).
-- **Trang 11 – Kết quả đo hiệu năng:** Trình bày Bảng 3.5 (độ phân giải `1707×1067`, khung thô `5.46 MB`, GZIP `14.0 FPS / 15.8 ms / 2.67 Mbit/s`, JPEG `~10.6–10.8 FPS / ~38 ms / ~2.5 Mbit/s`) và nhận xét ngắn.
-- **Trang 12 – Kết quả kiểm thử chức năng:** Trình bày kết quả 17/17 PASS của `TestAll` kèm ảnh chụp màn hình demo Client điều khiển Server.
+- **Trang 10 – Môi trường & Kịch bản kiểm thử:** Giới thiệu JDK, `TestAll` (17 test case headless) và 2 kịch bản đo `Benchmark` (Word văn bản vs Video phức tạp) với 4 cấu hình (`GZIP`, `JPEG 50/75/90`).
+- **Trang 11 – Kết quả đo hiệu năng:** Trình bày Bảng 3.5a & 3.5b (Word: GZIP `36.17x / 18.2 ms / 15.70 Mbit/s` nổi bật; Video: GZIP tụt còn `3.45x / 117.30 Mbit/s`, còn JPEG 50/75 đạt `54.48x – 31.33x / 10.60 – 17.75 Mbit/s`).
+- **Trang 12 – Kết quả kiểm thử chức năng & lỗi biên:** Trình bày 17/17 PASS của `TestAll` và 2 lỗi biên phát hiện khi test thực tế (treo Server khi thiếu `HELLO`, hộp thoại ngắt kết nối hiện `"null"`).
 - **Trang 13 – Đánh giá ưu điểm & hạn chế:** Nêu các điểm mạnh về kiến trúc 3 luồng, hàng đợi 2 khung hình, `TCP_NODELAY` và các hạn chế thực tế (chưa mã hóa TLS, 1 Client/lần, UAC).
-- **Trang 14 – Kết luận & Hướng phát triển:** Tổng kết sản phẩm đã hoàn thành và 4 hướng nâng cấp chính (TLS + xác thực, dirty rectangles, mở rộng tiện ích, đa Client).
+- **Trang 14 – Kết luận & Hướng phát triển:** Tổng kết sản phẩm đã hoàn thành và 4 hướng nâng cấp chính (xử lý timeout/`null`, TLS + xác thực, dirty rectangles, mở rộng tiện ích & đa Client).
