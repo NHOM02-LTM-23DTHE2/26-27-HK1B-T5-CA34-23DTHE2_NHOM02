@@ -12,13 +12,13 @@
 
 Để đánh giá hiệu quả truyền tải khung hình giữa hai phương pháp nén GZIP (không mất dữ liệu) và JPEG (có mất dữ liệu ở các mức chất lượng 50, 75, 90), nhóm đo đạc trên hai kịch bản nội dung màn hình đại diện: **(1) Màn hình soạn thảo văn bản (Word phủ kín màn hình)** và **(2) Màn hình phát video / hình ảnh màu phức tạp**.
 
-**Môi trường và cấu hình đo:**
-- Hệ điều hành: Windows, chạy trên JDK `22.0.1`.
+**Môi trường và cấu hình đo (đo trên máy Đạt):**
+- Máy đo: máy cá nhân của Trần Thành Đạt (`2380600469`) – Windows, chạy trên JDK `22.0.1`.
 - Độ phân giải khung hình đo: `1707 × 1067` (ảnh thô `TYPE_3BYTE_BGR` có dung lượng `5.46 MB/khung`).
 - Tốc độ khung hình mục tiêu (`fps`): `15 FPS`.
 - Cơ chế đo (theo quy trình của `rda.tools.Benchmark`): khởi động JIT với 5 khung hình mẫu để đo tỷ lệ nén và thời gian nén trung bình, sau đó chạy phiên `RemoteServer` – `RemoteClient` thực tế qua TCP socket (`127.0.0.1`) để đo FPS nhận được và băng thông tiêu thụ.
 
-**Bảng 3.5a. Kết quả đo với màn hình soạn thảo văn bản (Word):**
+**Bảng 3.5a. Kết quả đo với màn hình soạn thảo văn bản – Word (đo trên máy Đạt):**
 
 | Cấu hình | Tỷ lệ nén (lần) | Thời gian nén (ms) | FPS đo được | Băng thông (Mbit/s) |
 |---|---:|---:|---:|---:|
@@ -27,7 +27,7 @@
 | JPEG 75 | 25.80 | 57.3 | 12.7 | 21.58 |
 | JPEG 90 | 18.82 | 74.3 | 11.0 | 25.47 |
 
-**Bảng 3.5b. Kết quả đo với màn hình phát video / hình ảnh phức tạp:**
+**Bảng 3.5b. Kết quả đo với màn hình phát video / hình ảnh phức tạp (đo trên máy Đạt):**
 
 | Cấu hình | Tỷ lệ nén (lần) | Thời gian nén (ms) | FPS đo được | Băng thông (Mbit/s) |
 |---|---:|---:|---:|---:|
