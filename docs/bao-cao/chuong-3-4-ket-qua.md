@@ -16,11 +16,12 @@
 - Máy đo: máy cá nhân của Trần Thành Đạt (`2380600469`) – Windows, chạy trên JDK `22.0.1`.
 - Độ phân giải khung hình đo: `1707 × 1067` (ảnh thô `TYPE_3BYTE_BGR` có dung lượng `5.46 MB/khung`).
 - Tốc độ khung hình mục tiêu (`fps`): `15 FPS`.
-- Cơ chế đo (theo quy trình của `rda.tools.Benchmark`): khởi động JIT với 5 khung hình mẫu để đo tỷ lệ nén và thời gian nén trung bình, sau đó chạy phiên `RemoteServer` – `RemoteClient` thực tế qua TCP socket (`127.0.0.1`) để đo FPS nhận được và băng thông tiêu thụ.
+- Cơ chế đo (theo `rda.tools.Benchmark`): khởi động JIT với 5 khung hình mẫu, đo tỷ lệ nén, thời gian nén và kích thước payload nén trung bình trên các mẫu; sau đó chạy phiên `RemoteServer` – `RemoteClient` qua TCP socket loopback (`127.0.0.1`, cùng một máy) để đo FPS thực nhận.
+- Lưu lượng payload ước tính (Mbit/s) = FPS thực nhận × kích thước payload nén trung bình (byte/khung) × 8 / 1.000.000. Đây là giá trị ước tính từ các mẫu nén, không phải tổng byte nhận được trong phiên hay thông lượng đo trên LAN; chưa gồm overhead giao thức TCP/IP và tầng liên kết.
 
 **Bảng 3.5a. Kết quả đo với màn hình soạn thảo văn bản – Word (đo trên máy Đạt):**
 
-| Cấu hình | Tỷ lệ nén (lần) | Thời gian nén (ms) | FPS đo được | Băng thông (Mbit/s) |
+| Cấu hình | Tỷ lệ nén (lần) | Thời gian nén (ms) | FPS đo được (loopback) | Lưu lượng payload ước tính (Mbit/s) |
 |---|---:|---:|---:|---:|
 | GZIP (`BEST_SPEED`) | 36.17 | 18.2 | 13.0 | 15.70 |
 | JPEG 50 | 33.49 | 49.0 | 13.5 | 17.59 |
@@ -29,7 +30,7 @@
 
 **Bảng 3.5b. Kết quả đo với màn hình phát video / hình ảnh phức tạp (đo trên máy Đạt):**
 
-| Cấu hình | Tỷ lệ nén (lần) | Thời gian nén (ms) | FPS đo được | Băng thông (Mbit/s) |
+| Cấu hình | Tỷ lệ nén (lần) | Thời gian nén (ms) | FPS đo được (loopback) | Lưu lượng payload ước tính (Mbit/s) |
 |---|---:|---:|---:|---:|
 | GZIP (`BEST_SPEED`) | 3.45 | 124.3 | 9.2 | 117.30 |
 | JPEG 50 | 54.48 | 63.1 | 13.2 | 10.60 |
@@ -37,9 +38,11 @@
 | JPEG 90 | 15.02 | 86.0 | 10.7 | 31.20 |
 
 **Nhận xét từ số liệu đo:**
-1. **Với nội dung văn bản (Word):** Do trang tài liệu và giao diện có nhiều mảng màu đồng nhất lặp lại, `GZIP` (`Deflater.BEST_SPEED`) cho hiệu quả tốt nhất: thời gian nén chỉ `18.2 ms`, đạt tỷ lệ nén `36.17` lần, giữ nguyên độ sắc nét từng ký tự (lossless) và băng thông thấp nhất (`15.70 Mbit/s` ở `13.0 FPS`). Ngược lại, `JPEG` tốn nhiều thời gian nén hơn (`49.0 – 74.3 ms`), tỷ lệ nén giảm dần theo chất lượng (`33.49` -> `25.80` -> `18.82` lần) và băng thông tăng từ `17.59` lên `25.47 Mbit/s`.
-2. **Với nội dung video / hình ảnh màu phức tạp:** `GZIP` giảm hiệu quả rõ rệt do dữ liệu điểm ảnh biến thiên mạnh, tỷ lệ nén chỉ còn `3.45` lần, thời gian nén tăng vọt lên `124.3 ms`, FPS tụt xuống `9.2` và băng thông lên tới `117.30 Mbit/s` (dễ gây nghẽn trên Wi-Fi hoặc LAN 100 Mbps). Trong khi đó `JPEG` phát huy ưu thế vượt trội: `JPEG 50` nén tới `54.48` lần (`10.60 Mbit/s`, `13.2 FPS`), `JPEG 75` nén `31.33` lần (`17.75 Mbit/s`, `12.7 FPS`), còn `JPEG 90` giữ chi tiết cao hơn nhưng băng thông tăng lên `31.20 Mbit/s` và FPS còn `10.7`.
-3. **Lựa chọn cấu hình khuyến nghị:** Nên dùng `GZIP` khi làm việc chủ yếu với văn bản, mã nguồn cần chữ sắc nét trong LAN tốc độ cao; dùng `JPEG 70 – 75` làm mặc định cho nhu cầu hỗn hợp hoặc xem nội dung đồ họa/video vì cân bằng tốt giữa chất lượng ảnh, FPS và băng thông.
+1. **Với nội dung văn bản (Word):** Do trang tài liệu và giao diện có nhiều mảng màu đồng nhất lặp lại, `GZIP` (`Deflater.BEST_SPEED`) cho hiệu quả tốt nhất: thời gian nén chỉ `18.2 ms`, đạt tỷ lệ nén `36.17` lần, giữ nguyên độ sắc nét từng ký tự (lossless) và lưu lượng payload ước tính thấp nhất (`15.70 Mbit/s` ở `13.0 FPS`). Ngược lại, `JPEG` tốn nhiều thời gian nén hơn (`49.0 – 74.3 ms`), tỷ lệ nén giảm dần theo chất lượng (`33.49` -> `25.80` -> `18.82` lần) và lưu lượng payload ước tính tăng từ `17.59` lên `25.47 Mbit/s`.
+2. **Với nội dung video / hình ảnh màu phức tạp:** `GZIP` giảm hiệu quả rõ rệt do dữ liệu điểm ảnh biến thiên mạnh, tỷ lệ nén chỉ còn `3.45` lần, thời gian nén tăng vọt lên `124.3 ms`, FPS tụt xuống `9.2` và lưu lượng payload ước tính lên tới `117.30 Mbit/s`. Giá trị này vượt tốc độ danh nghĩa của đường truyền 100 Mbit/s nếu giả định duy trì cùng FPS và kích thước khung hình; kết quả loopback không chứng minh hiện tượng nghẽn Wi-Fi/LAN thực tế. Trong khi đó `JPEG` phát huy ưu thế vượt trội: `JPEG 50` nén tới `54.48` lần (`10.60 Mbit/s`, `13.2 FPS`), `JPEG 75` nén `31.33` lần (`17.75 Mbit/s`, `12.7 FPS`), còn `JPEG 90` giữ chi tiết cao hơn nhưng lưu lượng payload ước tính tăng lên `31.20 Mbit/s` và FPS còn `10.7`.
+3. **Lựa chọn cấu hình khuyến nghị:** Dựa trên kết quả loopback, ưu tiên `GZIP` với văn bản, mã nguồn cần chữ sắc nét; `JPEG 75` là cấu hình tham khảo cho nội dung hỗn hợp hoặc đồ họa/video vì cân bằng tỷ lệ nén, chất lượng ảnh và FPS. Cần kiểm chứng lựa chọn này trên kết nối LAN thực tế.
+
+**Phạm vi kiểm chứng và công việc còn thiếu:** Bảng 3.5a–3.5b chỉ phản ánh benchmark trên một máy. Báo cáo này chưa có log kiểm thử hai máy trong LAN theo Issue #9, nên chưa kết luận thông lượng hay nghẽn mạng thực tế. Khi kiểm thử LAN, dùng cùng phiên bản chương trình, độ phân giải, FPS mục tiêu, nội dung và thời lượng; ghi nhận số khung hình và số byte payload nén thực nhận tại Client theo thời gian đo. Tách thông lượng payload với lưu lượng trên đường truyền (nếu đo thêm bằng công cụ mạng).
 
 ---
 
@@ -80,6 +83,7 @@ java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Djava.awt.headless=true -cp 
 - **An toàn bộ nhớ ở tầng giao thức:** `MessageCodec` kiểm tra `MAX_PAYLOAD = 32 MB` trước khi cấp phát mảng byte, tránh lỗi hết bộ nhớ khi luồng dữ liệu bị lỗi.
 
 **Hạn chế còn tồn tại:**
+- Benchmark hiện trình bày FPS qua loopback và lưu lượng payload ước tính; chưa có bằng chứng đo hiệu năng trên hai máy trong LAN trong báo cáo này.
 - Đường truyền TCP chưa được mã hóa (chưa có TLS) và chưa có cơ chế xác thực mật khẩu/token, do đó chỉ phù hợp sử dụng trong mạng LAN nội bộ tin cậy.
 - Mỗi tiến trình Server chỉ phục vụ tuần tự một Client tại một thời điểm (`serveOne`) và chưa đặt `SO_TIMEOUT` khi chờ `HELLO`, nên dễ bị treo nếu Client kết nối rồi im lặng.
 - Chưa xử lý chuỗi thông báo thân thiện khi gặp `EOFException` (`getMessage() == null`) trên hộp thoại ngắt kết nối của Client.
@@ -93,9 +97,9 @@ java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Djava.awt.headless=true -cp 
 
 ### 4.1. Kết luận
 
-Đồ án đã xây dựng hoàn chỉnh ứng dụng **Remote Desktop Access** theo mô hình Client – Server bằng ngôn ngữ Java và TCP Socket. Các mục tiêu đề ra đều đã được hiện thực hóa và kiểm chứng:
+Đồ án đã xây dựng ứng dụng **Remote Desktop Access** theo mô hình Client – Server bằng ngôn ngữ Java và TCP Socket. Các chức năng chính đã được hiện thực hóa và kiểm thử trên môi trường nội bộ; đo hiệu năng hai máy trong LAN vẫn cần được bổ sung:
 - Thiết kế và cài đặt giao thức nhị phân gọn nhẹ gồm 5 loại thông điệp (`HELLO`, `FRAME`, `MOUSE`, `KEY`, `BYE`) có kiểm soát phiên bản và giới hạn kích thước.
-- Hiện thực hóa hai chế độ nén khung hình (`GZIP` không mất dữ liệu và `JPEG` tùy chỉnh chất lượng) giúp giảm mạnh dung lượng truyền tải so với ảnh BGR thô `5.46 MB`, đồng thời đo đạc rõ sự khác biệt giữa nội dung văn bản và video.
+- Hiện thực hóa hai chế độ nén khung hình (`GZIP` không mất dữ liệu và `JPEG` tùy chỉnh chất lượng) giúp giảm mạnh dung lượng truyền tải so với ảnh BGR thô `5.46 MB`, đồng thời ghi nhận sự khác biệt giữa nội dung văn bản và video qua benchmark loopback.
 - Xây dựng Server đa luồng chống dồn khung hình và Client giao diện Swing cho phép quan sát màn hình theo thời gian thực cũng như điều khiển chuột, bàn phím từ xa.
 - Hoàn thiện bộ 17 kiểm thử tự động (`TestAll`), công cụ đo hiệu năng (`Benchmark`) và chỉ ra rõ các lỗi biên cần khắc phục (`HELLO` timeout và thông báo `null` khi đứt kết nối).
 
@@ -113,8 +117,8 @@ Trong các phiên bản tiếp theo, hệ thống có thể được mở rộng
 
 ## Dàn ý Slide trang 10 – 14 (tham chiếu cho bài thuyết trình)
 
-- **Trang 10 – Môi trường & Kịch bản kiểm thử:** Giới thiệu JDK, `TestAll` (17 test case headless) và 2 kịch bản đo `Benchmark` (Word văn bản vs Video phức tạp) với 4 cấu hình (`GZIP`, `JPEG 50/75/90`).
-- **Trang 11 – Kết quả đo hiệu năng:** Trình bày Bảng 3.5a & 3.5b (Word: GZIP `36.17x / 18.2 ms / 15.70 Mbit/s` nổi bật; Video: GZIP tụt còn `3.45x / 117.30 Mbit/s`, còn JPEG 50/75 đạt `54.48x – 31.33x / 10.60 – 17.75 Mbit/s`).
+- **Trang 10 – Môi trường & Kịch bản kiểm thử:** Giới thiệu JDK, `TestAll` (17 test case headless) và 2 kịch bản `Benchmark` (Word văn bản vs Video phức tạp) với 4 cấu hình (`GZIP`, `JPEG 50/75/90`). FPS đo trên cùng máy qua TCP loopback `127.0.0.1`; lưu lượng payload ước tính = FPS × byte nén trung bình × 8 / 1.000.000.
+- **Trang 11 – Kết quả đo hiệu năng:** Trình bày Bảng 3.5a & 3.5b với cột **Lưu lượng payload ước tính (Mbit/s)** (Word: GZIP `36.17x / 18.2 ms / 15.70 Mbit/s` nổi bật; Video: GZIP `3.45x / 117.30 Mbit/s`, JPEG 50/75 `54.48x – 31.33x / 10.60 – 17.75 Mbit/s`). Các giá trị Mbit/s đều là ước tính payload, không phải thông lượng LAN; chưa có log hai máy.
 - **Trang 12 – Kết quả kiểm thử chức năng & lỗi biên:** Trình bày 17/17 PASS của `TestAll` và 2 lỗi biên phát hiện khi test thực tế (treo Server khi thiếu `HELLO`, hộp thoại ngắt kết nối hiện `"null"`).
-- **Trang 13 – Đánh giá ưu điểm & hạn chế:** Nêu các điểm mạnh về kiến trúc 3 luồng, hàng đợi 2 khung hình, `TCP_NODELAY` và các hạn chế thực tế (chưa mã hóa TLS, 1 Client/lần, UAC).
-- **Trang 14 – Kết luận & Hướng phát triển:** Tổng kết sản phẩm đã hoàn thành và 4 hướng nâng cấp chính (xử lý timeout/`null`, TLS + xác thực, dirty rectangles, mở rộng tiện ích & đa Client).
+- **Trang 13 – Đánh giá ưu điểm & hạn chế:** Nêu các điểm mạnh về kiến trúc 3 luồng, hàng đợi 2 khung hình, `TCP_NODELAY` và các hạn chế thực tế (chưa mã hóa TLS, 1 Client/lần, UAC, chưa có dữ liệu đo hiệu năng hai máy trong LAN).
+- **Trang 14 – Kết luận & Hướng phát triển:** Tổng kết các chức năng đã hiện thực hóa, phạm vi kiểm thử hiện tại và 4 hướng nâng cấp chính (xử lý timeout/`null`, TLS + xác thực, dirty rectangles, mở rộng tiện ích & đa Client).
