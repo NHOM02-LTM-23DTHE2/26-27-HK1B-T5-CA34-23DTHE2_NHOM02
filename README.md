@@ -84,9 +84,9 @@ Chỉ ghi công việc mỗi người thực sự đã làm, kèm số Pull Requ
 
 | MSSV | Họ và Tên | Công việc đã thực hiện | Merge Requests |
 |---|---|---|---|
-| 2380601834 | Nguyễn Toàn Quân | Lập trình Server, Client, giao thức, nén ảnh; kiểm thử; demo | (điền) |
-| 2380602003 | Lê Trường Tấn | Báo cáo Chương 1, 2; slide trang 1–5 | (điền) |
-| 2380601361 | Nguyễn Thanh Minh | Báo cáo Chương 3 (3.1–3.4); slide trang 6–9 | (điền) |
-| 2380600469 | Trần Thành Đạt | Báo cáo Chương 3 (3.5–3.7), Chương 4; slide trang 10–14 | (điền) |
+| 2380601834 | Nguyễn Toàn Quân | Lập trình Server, Client, giao thức, nén ảnh; kiểm thử; demo | #10, #11, #12, #13, #14, #15 |
+| 2380602003 | Lê Trường Tấn | Báo cáo Chương 1, 2; slide trang 1–5 | #18 |
+| 2380601361 | Nguyễn Thanh Minh | Báo cáo Chương 3 (3.1–3.4); slide trang 6–9 | #17 |
+| 2380600469 | Trần Thành Đạt | Báo cáo Chương 3 (3.5–3.7), Chương 4; slide trang 10–14 | #16 |
 
 Ghi chú: mã nguồn được viết trước tại [repo cũ](https://github.com/sansssssss123123-sketch/26-27-1B-T5-CA34-23DTHE2_NHOM02), sau đó đưa sang repo này theo từng module để cả nhóm review.
